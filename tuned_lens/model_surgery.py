@@ -23,10 +23,7 @@ def get_value_for_key(obj: Any, key: str) -> Any:
 
 def set_value_for_key_(obj: Any, key: str, value: Any) -> None:
     """Set value in-place if `key` is numeric and `getattr` otherwise."""
-    if key.isdigit():
-        obj[int(key)] = value
-    else:
-        setattr(obj, key, value)
+    pass
 
 
 def get_key_path(model: th.nn.Module, key_path: str) -> Any:
@@ -41,11 +38,7 @@ def set_key_path_(
     model: th.nn.Module, key_path: str, value: Union[th.nn.Module, th.Tensor]
 ) -> None:
     """Set a value by key path in-place, e.g. `layers.0.attention.query.weight`."""
-    keys = key_path.split(".")
-    for key in keys[:-1]:
-        model = get_value_for_key(model, key)
-
-    setattr(model, keys[-1], value)
+    pass
 
 
 T = TypeVar("T", bound=th.nn.Module)
@@ -54,12 +47,7 @@ T = TypeVar("T", bound=th.nn.Module)
 @contextmanager
 def assign_key_path(model: T, key_path: str, value: Any) -> Generator[T, None, None]:
     """Temporarily set a value by key path while in the context."""
-    old_value = get_key_path(model, key_path)
-    set_key_path_(model, key_path, value)
-    try:
-        yield model
-    finally:
-        set_key_path_(model, key_path, old_value)
+    pass
 
 
 Model = Union[tr.PreTrainedModel, "tl.HookedTransformer"]
@@ -73,21 +61,7 @@ Norm = Union[
 
 def get_unembedding_matrix(model: Model) -> nn.Linear:
     """The final linear tranformation from the model hidden state to the output."""
-    if isinstance(model, tr.PreTrainedModel):
-        unembed = model.get_output_embeddings()
-        if not isinstance(unembed, nn.Linear):
-            raise ValueError("We currently only support linear unemebdings")
-        return unembed
-    elif _transformer_lens_available and isinstance(model, tl.HookedTransformer):
-        linear = nn.Linear(
-            in_features=model.cfg.d_model,
-            out_features=model.cfg.d_vocab_out,
-        )
-        linear.bias.data = model.unembed.b_U
-        linear.weight.data = model.unembed.W_U.transpose(0, 1)
-        return linear
-    else:
-        raise ValueError(f"Model class {type(model)} not recognized!")
+    pass
 
 
 def get_final_norm(model: Model) -> Norm:
@@ -182,16 +156,7 @@ def get_transformer_layers(model: Model) -> tuple[str, th.nn.ModuleList]:
 @contextmanager
 def delete_layers(model: T, indices: list[int]) -> Generator[T, None, None]:
     """Temporarily delete the layers at `indices` from `model` while in the context."""
-    list_path, layer_list = get_transformer_layers(model)
-    modified_list = th.nn.ModuleList(layer_list)
-    for i in sorted(indices, reverse=True):
-        del modified_list[i]
-
-    set_key_path_(model, list_path, modified_list)
-    try:
-        yield model
-    finally:
-        set_key_path_(model, list_path, layer_list)
+    pass
 
 
 @contextmanager
@@ -201,14 +166,7 @@ def permute_layers(model: T, indices: list[int]) -> Generator[T, None, None]:
     The number of indices provided may be not be equal to the number of
     layers in the model. Layers will be dropped or duplicated accordingly.
     """
-    list_path, layer_list = get_transformer_layers(model)
-    permuted_list = th.nn.ModuleList([layer_list[i] for i in indices])
-    set_key_path_(model, list_path, permuted_list)
-
-    try:
-        yield model
-    finally:
-        set_key_path_(model, list_path, layer_list)
+    pass
 
 
 def permute_layers_(model: th.nn.Module, indices: list[int]):
@@ -217,9 +175,7 @@ def permute_layers_(model: th.nn.Module, indices: list[int]):
     The number of indices provided may be not be equal to the number of
     layers in the model. Layers will be dropped or duplicated accordingly.
     """
-    list_path, layer_list = get_transformer_layers(model)
-    permuted_list = th.nn.ModuleList([layer_list[i] for i in indices])
-    set_key_path_(model, list_path, permuted_list)
+    pass
 
 
 @contextmanager
@@ -227,13 +183,4 @@ def replace_layers(
     model: T, indices: list[int], replacements: list[th.nn.Module]
 ) -> Generator[T, None, None]:
     """Replace the layers at `indices` with `replacements` while in the context."""
-    list_path, layer_list = get_transformer_layers(model)
-    modified_list = th.nn.ModuleList(layer_list)
-    for i, replacement in zip(indices, replacements):
-        modified_list[i] = replacement
-
-    set_key_path_(model, list_path, modified_list)
-    try:
-        yield model
-    finally:
-        set_key_path_(model, list_path, layer_list)
+    pass

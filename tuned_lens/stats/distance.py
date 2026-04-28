@@ -41,9 +41,4 @@ def kl_divergence(logit_p: th.Tensor, logit_q: th.Tensor, dim: int = -1) -> th.T
 
 def sqrtmh(x: th.Tensor) -> th.Tensor:
     """Unique PSD square root of a Hermitian positive semi-definite matrix."""
-    dtype = x.dtype
-
-    # This is actually precision-sensitive
-    L, Q = th.linalg.eigh(x.double())
-    res = Q * L.clamp(0.0).sqrt() @ Q.mH
-    return res.to(dtype)
+    pass

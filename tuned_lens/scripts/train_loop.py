@@ -248,10 +248,7 @@ class Train:
 
         # Find the folder containing the most recent snapshot
         def sort_key_from_path(p: Path):
-            if match := re.match(r".*snapshot_(\d+)\.pth", str(p)):
-                return int(match.group(1))
-            else:
-                return -1
+            pass
 
         snapshot_location = max(
             self.checkpoint_dir.glob("snapshot_*.pth"),

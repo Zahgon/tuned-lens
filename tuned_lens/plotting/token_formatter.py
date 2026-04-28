@@ -22,19 +22,8 @@ class TokenFormatter:
 
     def format(self, token: str) -> str:
         """Format a token for display in a plot."""
-        if not isinstance(token, str):
-            return "<unk>"
-
-        if self.max_string_len is not None and len(token) > self.max_string_len:
-            token = token[: self.max_string_len - len(self.ellipsis)] + self.ellipsis
-        token = token.replace(self.newline_token, self.newline_replacement)
-        token = token.replace(self.whitespace_token, self.whitespace_replacement)
-        return token
+        pass
 
     def pad_token_repr_to_max_len(self, token_repr: str) -> str:
         """Pad a token representation to the max string length."""
-        if self.max_string_len is None:
-            return token_repr
-        return token_repr[: self.max_string_len] + " " * (
-            self.max_string_len - len(token_repr)
-        )
+        pass

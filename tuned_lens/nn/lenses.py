@@ -89,8 +89,7 @@ class LogitLens(Lens):
             h: The hidden state to decode.
             idx: the layer of the transformer these hidden states come from.
         """
-        del idx
-        return self.unembed.forward(h)
+        pass
 
 
 @dataclass
@@ -312,8 +311,7 @@ class TunedLens(Lens):
 
     def forward(self, h: th.Tensor, idx: int) -> th.Tensor:
         """Transform and then decode the hidden states into logits."""
-        h = self.transform_hidden(h, idx)
-        return self.unembed.forward(h)
+        pass
 
     def __len__(self) -> int:
         """Return the number of layer translators in the lens."""
@@ -343,41 +341,4 @@ class TunedLens(Lens):
         Returns:
             The prompt concatenated with the newly generated tokens.
         """
-        eos_token = model.generation_config.eos_token_id
-
-        tokens = input_ids
-        if tokens.ndim == 1:
-            tokens = tokens.unsqueeze(0)
-        batch, prompt_len = tokens.shape
-        del prompt_len
-        past_key_values = None
-        done = th.zeros(batch, dtype=th.bool)
-
-        for _ in range(max_new_tokens):
-            output = model(
-                input_ids=tokens,
-                output_hidden_states=True,
-                use_cache=True,
-                past_key_values=past_key_values,
-            )
-            past_key_values = output.past_key_values
-            hidden = output.hidden_states[layer]
-            new_hidden = hidden[:, -1, :]
-            new_logits = self.forward(new_hidden, layer)
-            if do_sample:
-                new_logits = new_logits / temp
-                probs = new_logits.softmax(dim=-1)
-                new_tokens = th.multinomial(probs, num_samples=1)
-            else:
-                new_tokens = new_logits.argmax(dim=-1, keepdim=True)
-
-            # Once a sequence has generated an EOS token, it should not generate any
-            # other tokens.
-            done = done | (new_tokens == eos_token)
-            new_tokens = new_tokens.masked_fill(done, eos_token)
-            tokens = th.cat([tokens, new_tokens], dim=-1)
-            # Halt generation if all sequences have generated an EOS token.
-            if done.all():
-                break
-
-        return tokens
+        pass

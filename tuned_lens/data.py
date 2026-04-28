@@ -45,56 +45,7 @@ def chunk_and_tokenize(
     """
 
     def _tokenize_fn(x: dict[str, list]):
-        chunk_size = min(tokenizer.model_max_length, max_seq_len)
-        sep = tokenizer.eos_token or "<|endoftext|>"
-        joined_text = sep.join([""] + x[text_key])
-        output = tokenizer(
-            # Concatenate all the samples together, separated by the EOS token.
-            joined_text,  # start with an eos token
-            max_length=chunk_size,
-            return_attention_mask=False,
-            return_overflowing_tokens=True,
-            truncation=True,
-        )
-
-        if overflow := output.pop("overflowing_tokens", None):
-            # Slow Tokenizers return unnested lists of ints
-            assert isinstance(output["input_ids"][0], int)
-
-            # Chunk the overflow into batches of size `chunk_size`
-            chunks = [output["input_ids"]] + [
-                overflow[i * chunk_size : (i + 1) * chunk_size]
-                for i in range(math.ceil(len(overflow) / chunk_size))
-            ]
-            output = {"input_ids": chunks}
-
-        total_tokens = sum(len(ids) for ids in output["input_ids"])
-        total_bytes = len(joined_text.encode("utf-8"))
-
-        if not return_final_batch:
-            # We know that the last sample will almost always be less than the max
-            # number of tokens, and we don't want to pad, so we just drop it.
-            output = {k: v[:-1] for k, v in output.items()}
-
-        output_batch_size = len(output["input_ids"])
-
-        if output_batch_size == 0:
-            raise ValueError(
-                "Not enough data to create a single batch complete batch."
-                " Either allow the final batch to be returned,"
-                " or supply more data."
-            )
-
-        # We need to output this in order to compute the number of bits per byte
-        div, rem = divmod(total_tokens, output_batch_size)
-        output["length"] = [div] * output_batch_size
-        output["length"][-1] += rem
-
-        div, rem = divmod(total_bytes, output_batch_size)
-        output["bytes"] = [div] * output_batch_size
-        output["bytes"][-1] += rem
-
-        return output
+        pass
 
     data = data.map(
         _tokenize_fn,

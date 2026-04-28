@@ -38,10 +38,7 @@ def ablate_subspace(
     _, layers = get_transformer_layers(model)
 
     def wrapper(_, __, outputs):
-        h, *extras = outputs
-        h_ = remove_subspace(h, A, mode, orthonormal)
-
-        return h_, *extras
+        pass
 
     handle = layers[layer_index].register_forward_hook(wrapper)  # type: ignore
     try:
@@ -160,41 +157,7 @@ def extract_causal_bases(
             )
 
             def closure():
-                nonlocal energy_delta, nfev, last_energy
-                nfev += 1
-
-                opt.zero_grad(set_to_none=False)
-                v_ = project(v)
-                h_ = remove_subspace(hiddens[i], v_, mode=mode, orthonormal=True)
-
-                logits = lens(h_, i)
-
-                if labels is not None:
-                    loss = -F.cross_entropy(
-                        logits[:, :-1].flatten(0, 1), labels[:, 1:].flatten()
-                    )
-                else:
-                    log_q = logits.log_softmax(-1)
-                    loss = -th.sum(p * (log_p - log_q), dim=-1).mean()
-
-                loss.backward()
-                maybe_all_reduce(loss)
-                maybe_all_reduce(v.grad)  # type: ignore[arg-type]
-
-                assert v.grad is not None
-                new_energy = -loss.detach() - base_loss
-                energy_delta = new_energy - last_energy
-                last_energy = new_energy
-
-                if pbar:
-                    pbar.set_postfix(energy=last_energy.item())
-
-                if not loss.isfinite():
-                    logger.warning("Loss is not finite")
-                    loss = th.tensor(0.0, device=device)
-                    opt.zero_grad(set_to_none=False)
-
-                return loss
+                pass
 
             while nfev < max_iter:
                 opt.step(closure)  # type: ignore

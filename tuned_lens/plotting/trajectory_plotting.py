@@ -9,7 +9,7 @@ from plotly import graph_objects as go
 
 def trunc_string_left(string: str, new_len: int) -> str:
     """Truncate a string to the left."""
-    return " " * (new_len - len(string)) + string[-new_len:]
+    pass
 
 
 @dataclass
@@ -31,40 +31,13 @@ class TrajectoryLabels:
         Returns:
             A new TrajectoryLabels with the given stride.
         """
-        assert stride > 0, f"stride must be positive, got {stride}"
-        return replace(
-            self,
-            label_strings=_stride_keep_last(self.label_strings, stride),
-            hover_over_entries=None
-            if self.hover_over_entries is None
-            else _stride_keep_last(self.hover_over_entries, stride),
-        )
+        pass
 
     def template_and_customdata(
         self, col_width_limit: int = 10
     ) -> Tuple[str, NDArray[np.str_]]:
         """Construct a template for use with Plotly's hovertemplate."""
-        assert self.hover_over_entries is not None
-        n_rows, n_cols = self.hover_over_entries.shape[-2:]
-
-        vec_str_len = np.vectorize(len)
-        lengths = vec_str_len(self.hover_over_entries)
-        max_col_lens = np.max(lengths, axis=(0, 1, 2), keepdims=True)
-        max_col_lens = np.minimum(max_col_lens + 1, col_width_limit)
-
-        vec_truncate = np.vectorize(trunc_string_left)
-        truncated_entries = vec_truncate(self.hover_over_entries, max_col_lens)
-
-        html_table = ""
-        for row in range(n_rows):
-            for col in range(n_cols):
-                html_table += f"%{{customdata[{row*n_cols + col}]}}"
-            html_table += "<br>"
-        html_table += "<extra></extra>"
-        customdata = truncated_entries.reshape(
-            self.hover_over_entries.shape[:2] + (-1,)
-        )
-        return html_table, customdata
+        pass
 
 
 @dataclass
@@ -124,13 +97,7 @@ class TrajectoryStatistic:
         Returns:
             A new TrajectoryStatistic with the given min and max.
         """
-        assert min < max, f"min must be less than max, got {min} >= {max}"
-        return replace(
-            self,
-            stats=np.clip(self.stats, min, max),
-            max=max,
-            min=min,
-        )
+        pass
 
     def stride(self, stride: int) -> "TrajectoryStatistic":
         """Return a new TrajectoryStatistic with the given stride.
@@ -141,18 +108,7 @@ class TrajectoryStatistic:
         Returns:
             A new TrajectoryStatistic with the given stride.
         """
-        assert stride > 0, f"stride must be positive, got {stride}"
-        assert self._layer_labels is not None
-        return replace(
-            self,
-            stats=_stride_keep_last(self.stats, stride),
-            trajectory_labels=None
-            if self.trajectory_labels is None
-            else self.trajectory_labels.stride(stride),
-            _layer_labels=None
-            if self._layer_labels is None
-            else _stride_keep_last(self._layer_labels, stride),
-        )
+        pass
 
     def heatmap(
         self,
@@ -172,54 +128,7 @@ class TrajectoryStatistic:
             the layer dimension, and the color of each cell is the value of
             the statistic.
         """
-        max = self.max if self.max is not None else np.max(self.stats)
-        min = self.min if self.min is not None else np.min(self.stats)
-        heatmap_kwargs: Dict[str, Any] = dict(
-            y=self._layer_labels,
-            z=self.stats if not log_scale else np.log10(self.stats),
-            colorbar=dict(
-                title=f"{self.name} ({self.units})",
-                titleside="right",
-            ),
-            colorscale=colorscale,
-            zmax=max if not log_scale else np.log10(max),
-            zmin=min if not log_scale else np.log10(min),
-        )
-
-        if log_scale:
-            smallest_tick = np.ceil(np.log10(min))
-            biggest_tick = np.floor(np.log10(max))
-            tickvals = np.arange(smallest_tick, biggest_tick + 1)
-            heatmap_kwargs["colorbar"] = dict(
-                tickmode="array",
-                tickvals=tickvals,
-                ticktext=["10^{}".format(i) for i in tickvals],
-            )
-
-        if self.sequence_labels is not None:
-            # Hack to ensure that Plotly doesn't de-duplicate the x-axis labels
-            x_labels = [x + "\u200c" * i for i, x in enumerate(self.sequence_labels)]
-            heatmap_kwargs.update(x=x_labels)
-
-        if self.trajectory_labels is not None:
-            heatmap_kwargs.update(
-                text=self.trajectory_labels.label_strings,
-                texttemplate="<b>%{text}</b>",
-            )
-
-            if self.trajectory_labels.hover_over_entries is not None:
-                (
-                    hovertemplate,
-                    custom_data,
-                ) = self.trajectory_labels.template_and_customdata()
-                heatmap_kwargs.update(
-                    hoverlabel=dict(bgcolor="rgb(42, 42, 50)", font_family="Monospace"),
-                    customdata=custom_data,
-                    hovertemplate=hovertemplate,
-                )
-
-        heatmap_kwargs.update(kwargs)
-        return go.Heatmap(**heatmap_kwargs)
+        pass
 
     def figure(
         self,
@@ -237,18 +146,7 @@ class TrajectoryStatistic:
         Returns:
             The plotly heatmap figure.
         """
-        heatmap = self.heatmap(colorscale)
-        figure_width = 200 + token_width * self.stats.shape[1]
-
-        fig = go.Figure(heatmap).update_layout(
-            title_text=title,
-            title_x=0.5,
-            width=figure_width,
-            xaxis_title="Input",
-            yaxis_title="Layer",
-        )
-
-        return fig
+        pass
 
 
 def _stride_keep_last(x: NDArray, stride: int) -> NDArray:

@@ -61,7 +61,7 @@ class Unembed(th.nn.Module):
 
     def forward(self, h: th.Tensor) -> th.Tensor:
         """Convert hidden states into logits."""
-        return self.unembedding(self.final_norm(h))
+        pass
 
     def invert(
         self,
@@ -102,87 +102,4 @@ class Unembed(th.nn.Module):
             weight: Optional tensor of shape `[..., vocab_size]` containing weights
                 for each vocabulary item. If `None`, all classes are weighted equally.
         """
-        d_model = cast(int, self.unembedding.in_features)
-        leading_dims = logits.shape[:-1]
-
-        if h0 is None:
-            # Initialize with the Moore-Penrose pseudoinverse
-            h0 = th.zeros((*leading_dims, d_model), device=logits.device)
-
-        # Sanity check the shape of the initial hidden state. Can silently lead to
-        # incorrect results due to broadcasting if we don't check this.
-        elif h0.shape != (*leading_dims, d_model):
-            raise ValueError(
-                f"Initial hidden state has shape {h0.shape} but should have shape "
-                f"{(*leading_dims, d_model)} given logits shape {logits.shape}."
-            )
-
-        h_star = th.nn.Parameter(h0)
-        if optimizer == "lbfgs":
-            opt = th.optim.LBFGS(
-                [h_star],
-                line_search_fn="strong_wolfe",
-                lr=step_size,
-                max_iter=max_iter,
-                tolerance_change=tol,
-            )
-        elif optimizer == "sgd":
-            opt = th.optim.SGD([h_star], lr=step_size)
-        else:
-            raise ValueError(f"Unknown optimizer '{optimizer}'")
-
-        log_p = logits.log_softmax(dim=-1)
-        p = log_p.exp()
-        if weight is not None:
-            p *= weight
-
-        def compute_loss(h: th.Tensor) -> tuple[th.Tensor, th.Tensor]:
-            log_q = self(h).log_softmax(-1)
-            kl = th.sum(p * (log_p - log_q), dim=-1).nanmean()
-            loss = kl.clone()
-
-            if prior_weight and prior is not None:
-                # We evaluate the prior density on the post-norm hidden state,
-                # to prevent the pre-norm hidden from collapsing towards zero.
-                h_ = self.final_norm(h)
-                loss += prior_weight * -prior.log_prob(h_).mean()
-
-            return loss, kl
-
-        nfev = 0  # Number of function evals, like in scipy.optimize.minimize
-        loss, kl = log_p.new_tensor(th.inf), log_p.new_tensor(th.inf)
-
-        def closure():
-            nonlocal nfev, loss, kl
-            nfev += 1
-
-            opt.zero_grad(set_to_none=False)
-            loss, kl = compute_loss(h_star)
-
-            if not loss.isfinite():
-                raise RuntimeError("Inversion objective is not finite.")
-
-            loss.backward()
-            return loss
-
-        grad_norm = log_p.new_tensor(th.inf)
-        while nfev < max_iter:
-            opt.step(closure)  # type: ignore
-
-            final_grad = h_star.grad
-            assert final_grad is not None
-
-            grad_norm = final_grad.norm()
-            if grad_norm < tol or loss < tol:
-                break
-
-        with th.no_grad():
-            output = InversionOutput(
-                preimage=self.final_norm(h_star.data),
-                grad_norm=grad_norm,
-                kl=kl.detach(),
-                loss=loss.detach(),
-                nfev=nfev,
-            )
-
-        return output
+        pass

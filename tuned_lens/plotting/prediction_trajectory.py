@@ -144,42 +144,42 @@ class PredictionTrajectory:
     @property
     def n_batch_axis(self) -> int:
         """Returns the number of batch dimensions."""
-        return len(self.batch_axes)
+        pass
 
     @property
     def batch_axes(self) -> Sequence[int]:
         """Returns the batch axes for the trajectory."""
-        return tuple(range(len(self.log_probs.shape) - 3))
+        pass
 
     @property
     def batch_shape(self) -> Sequence[int]:
         """Returns the batch shape of the trajectory."""
-        return self.log_probs.shape[:-3]
+        pass
 
     @property
     def num_layers(self) -> int:
         """Returns the number of layers in the stream not including the model output."""
-        return self.log_probs.shape[-3] - 1
+        pass
 
     @property
     def num_tokens(self) -> int:
         """Returns the number of tokens in this slice of the sequence."""
-        return self.log_probs.shape[-2]
+        pass
 
     @property
     def vocab_size(self) -> int:
         """Returns the size of the vocabulary."""
-        return self.log_probs.shape[-1]
+        pass
 
     @property
     def model_log_probs(self) -> NDArray[np.float32]:
         """Returns the log probs of the model (..., seq_len, vocab_size)."""
-        return self.log_probs[..., -1, :, :]
+        pass
 
     @property
     def probs(self) -> NDArray[np.float32]:
         """Returns the probabilities of the predictions."""
-        return np.exp(self.log_probs)
+        pass
 
     @classmethod
     def from_lens_and_cache(
@@ -210,36 +210,7 @@ class PredictionTrajectory:
         Returns:
             PredictionTrajectory constructed from the residual stream vectors.
         """
-        tokenizer = cache.model.tokenizer
-        traj_log_probs = []
-        for layer in range(cache.model.cfg.n_layers):
-            hidden = cache[residual_component, layer]
-            if input_ids.shape[-1] != hidden.shape[-2]:
-                raise ValueError(
-                    f"Length of input ids {input_ids.shape[-1]} does "
-                    f"not match cache sequence length {hidden.shape[-2]}."
-                )
-
-            logits = lens.forward(hidden, layer)
-
-            if mask_input:
-                logits[..., input_ids] = -th.finfo(hidden.dtype).max
-
-            traj_log_probs.append(
-                logits.log_softmax(dim=-1).detach().cpu().float().numpy()
-            )
-
-        model_log_probs = model_logits.log_softmax(-1).detach().cpu().float().numpy()
-
-        traj_log_probs.append(model_log_probs)
-
-        return cls(
-            tokenizer=tokenizer,
-            log_probs=np.stack(traj_log_probs, axis=-3),
-            input_ids=input_ids.cpu().numpy(),
-            targets=None if targets is None else targets.cpu().numpy(),
-            anti_targets=None if anti_targets is None else anti_targets.cpu().numpy(),
-        )
+        pass
 
     @classmethod
     def from_lens_and_model(
@@ -271,48 +242,7 @@ class PredictionTrajectory:
         Returns:
             PredictionTrajectory constructed from the residual stream vectors.
         """
-        with th.no_grad():
-            input_ids_th = th.tensor(input_ids, dtype=th.int64, device=model.device)
-            outputs = model(input_ids_th.unsqueeze(0), output_hidden_states=True)
-
-        # Slice arrays the specified range
-        model_log_probs = (
-            outputs.logits[..., :]
-            .log_softmax(-1)
-            .squeeze()
-            .detach()
-            .cpu()
-            .float()
-            .numpy()
-        )
-        stream = list(outputs.hidden_states)
-
-        input_ids_np = np.array(input_ids)
-        targets_np = np.array(targets) if targets is not None else None
-        anti_targets_np = np.array(anti_targets) if anti_targets is not None else None
-
-        # Create the stream of log probabilities from the lens
-        traj_log_probs = []
-        for i, h in enumerate(stream[:-1]):
-            logits = lens.forward(h, i)
-
-            if mask_input:
-                logits[..., input_ids_np] = -th.finfo(h.dtype).max
-
-            traj_log_probs.append(
-                logits.log_softmax(dim=-1).squeeze().detach().cpu().float().numpy()
-            )
-
-        # Add model predictions
-        traj_log_probs.append(model_log_probs)
-
-        return cls(
-            tokenizer=tokenizer,
-            log_probs=np.array(traj_log_probs),
-            targets=targets_np,
-            input_ids=input_ids_np,
-            anti_targets=anti_targets_np,
-        )
+        pass
 
     def _get_sequence_labels(
         self, token_formatter: Optional[TokenFormatter] = None
@@ -514,15 +444,7 @@ class PredictionTrajectory:
 
     def slice_sequence(self, slice: slice) -> "PredictionTrajectory":
         """Create a slice of the prediction trajectory along the sequence dimension."""
-        return PredictionTrajectory(
-            log_probs=self.log_probs[..., slice, :],
-            input_ids=self.input_ids[..., slice],
-            targets=self.targets[..., slice] if self.targets is not None else None,
-            anti_targets=self.anti_targets[..., slice]
-            if self.anti_targets is not None
-            else None,
-            tokenizer=self.tokenizer,
-        )
+        pass
 
     def cross_entropy(self, **kwargs) -> TrajectoryStatistic:
         """The cross entropy of the predictions to the targets.
@@ -563,31 +485,7 @@ class PredictionTrajectory:
         Returns:
             A TrajectoryStatistic with the rank of the targets among the predictions.
         """
-        if self.targets is None:
-            raise ValueError("Cannot compute rank without targets.")
-
-        # Yes I know this is not the most efficient way to do this
-        idx_of_kth_likeliest_token = np.argsort(-self.log_probs, axis=-1)
-        ranks = np.argsort(idx_of_kth_likeliest_token, axis=-1) + 1
-        targets_rank = _select_values_along_seq_axis(ranks, self.targets)
-
-        if self.n_batch_axis:
-            targets_rank = targets_rank.mean(axis=self.batch_axes)
-
-        trajectory_labels = self._largest_prob_labels(**kwargs)
-
-        if show_ranks and trajectory_labels is not None:
-            trajectory_labels.label_strings = np.char.mod("%d", targets_rank)
-
-        return TrajectoryStatistic(
-            name="Rank",
-            units="",
-            trajectory_labels=trajectory_labels,
-            sequence_labels=self._get_sequence_labels(),
-            stats=targets_rank,
-            min=1,
-            max=None if self.tokenizer is None else self.tokenizer.vocab_size,
-        )
+        pass
 
     def entropy(self, **kwargs) -> TrajectoryStatistic:
         """The entropy of the predictions.
@@ -598,18 +496,7 @@ class PredictionTrajectory:
         Returns:
             A TrajectoryStatistic with the entropy of the predictions.
         """
-        stats = -np.sum(self.probs * self.log_probs, axis=-1)
-
-        if self.n_batch_axis:
-            stats = stats.mean(axis=self.batch_axes)
-
-        return TrajectoryStatistic(
-            name="Entropy",
-            units="nats",
-            trajectory_labels=self._largest_prob_labels(**kwargs),
-            sequence_labels=self._get_sequence_labels(),
-            stats=stats,
-        )
+        pass
 
     def forward_kl(self, **kwargs) -> TrajectoryStatistic:
         """KL divergence of the lens predictions to the model predictions.
@@ -621,21 +508,7 @@ class PredictionTrajectory:
             A TrajectoryStatistic with the KL divergence of the lens predictions to the
             final output of the model.
         """
-        model_log_probs = self.model_log_probs[..., np.newaxis, :, :]
-        stats = np.sum(
-            np.exp(model_log_probs) * (model_log_probs - self.log_probs), axis=-1
-        )
-
-        if self.n_batch_axis:
-            stats = stats.mean(axis=self.batch_axes)
-
-        return TrajectoryStatistic(
-            name="Forward KL",
-            units="nats",
-            trajectory_labels=self._largest_prob_labels(**kwargs),
-            sequence_labels=self._get_sequence_labels(),
-            stats=stats,
-        )
+        pass
 
     def log_prob_diff(self, delta: bool = False) -> TrajectoryStatistic:
         """The difference in logits between two tokens.
@@ -643,33 +516,7 @@ class PredictionTrajectory:
         Returns:
             The difference between the log probabilities of the two tokens.
         """
-        # TODO implement this as a way to compare two distributions
-        if self.targets is None or self.anti_targets is None:
-            raise ValueError(
-                "Cannot compute log prob diff without targets" " and anti_targets."
-            )
-
-        targets_log_probs = _select_values_along_seq_axis(self.log_probs, self.targets)
-
-        anti_targets_log_probs = _select_values_along_seq_axis(
-            self.log_probs, self.anti_targets
-        )
-
-        stats = targets_log_probs - anti_targets_log_probs
-
-        if delta:
-            stats = stats[..., 1:, :] - stats[..., :-1, :]
-
-        if self.n_batch_axis:
-            stats = stats.mean(axis=self.batch_axes)
-
-        return TrajectoryStatistic(
-            name="Δ Log Prob Difference" if delta else "Log Prob Difference",
-            units="nats",
-            includes_output=not delta,
-            sequence_labels=self._get_sequence_labels(),
-            stats=stats,
-        )
+        pass
 
     def max_probability(self, **kwargs) -> TrajectoryStatistic:
         """Max probability of the among the predictions.
@@ -680,18 +527,7 @@ class PredictionTrajectory:
         Returns:
             A TrajectoryStatistic with the max probability of the among the predictions.
         """
-        stats = np.exp(self.log_probs.max(-1))
-
-        if self.n_batch_axis:
-            stats = stats.mean(axis=self.batch_axes)
-
-        return TrajectoryStatistic(
-            name="Max Probability",
-            units="probs",
-            trajectory_labels=self._largest_prob_labels(**kwargs),
-            sequence_labels=self._get_sequence_labels(),
-            stats=stats,
-        )
+        pass
 
     def kl_divergence(
         self, other: "PredictionTrajectory", **kwargs
@@ -762,17 +598,4 @@ class PredictionTrajectory:
             A TrajectoryStatistic with the total variational distance between
             self and other.
         """
-        t_var = np.abs(self.probs - other.probs).max(axis=-1)
-
-        if self.n_batch_axis:
-            t_var = t_var.mean(axis=self.batch_axes)
-
-        return TrajectoryStatistic(
-            name="TV(Self | Other)",
-            units="probs",
-            stats=t_var,
-            trajectory_labels=self._largest_delta_in_prob_labels(other, **kwargs),
-            sequence_labels=self._get_sequence_labels(),
-            min=0,
-            max=1,
-        )
+        pass

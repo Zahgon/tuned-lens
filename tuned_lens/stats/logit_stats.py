@@ -81,27 +81,4 @@ class LogitStats:
 
     def mle(self, max_iter: int = 100, tol: float = 1e-4) -> Dirichlet:
         """Compute the MLE for the Dirichlet generating the logits seen so far."""
-        if self.sufficient_stats is None:
-            raise ValueError("No sufficient statistics available")
-
-        log_alpha = th.nn.Parameter(th.zeros_like(self.sufficient_stats))
-        opt = th.optim.LBFGS(
-            [log_alpha],
-            line_search_fn="strong_wolfe",
-            max_iter=max_iter,
-            tolerance_change=tol,
-        )
-
-        def closure():
-            opt.zero_grad(set_to_none=False)
-
-            # See http://jonathan-huang.org/research/dirichlet/dirichlet.pdf,
-            # page 5 for the formula
-            alpha = log_alpha.exp()
-            normalizer = alpha.sum().lgamma() - alpha.lgamma().sum()
-            loss = -(normalizer + (alpha - 1) @ self.sufficient_stats)
-            loss.backward()
-            return loss
-
-        opt.step(closure)  # type: ignore
-        return Dirichlet(log_alpha.data.exp())
+        pass

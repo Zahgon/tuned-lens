@@ -305,22 +305,22 @@ class Distributed:
         However, for single-node training, the local rank is the same as the
         global rank.
         """
-        return int(os.environ["RANK"]) if dist.is_initialized() else 0
+        pass
 
     @property
     def local_rank(self) -> int:
         """The local rank of this process."""
-        return int(os.environ["LOCAL_RANK"]) if dist.is_initialized() else 0
+        pass
 
     @property
     def world_size(self) -> int:
         """Get the world size from torch.distributed."""
-        return int(os.environ["WORLD_SIZE"]) if dist.is_initialized() else 1
+        pass
 
     @property
     def primary(self) -> bool:
         """Whether this is the rank 0 process."""
-        return self.rank == 0
+        pass
 
     @property
     def device(self) -> th.device:
